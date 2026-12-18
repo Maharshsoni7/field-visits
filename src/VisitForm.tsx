@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from './Button';
+import { PhotoField } from './PhotoField';
 import { colors } from './theme';
 import { OUTCOMES, type Outcome, type VisitInput } from './visits';
 
@@ -15,6 +16,7 @@ export function VisitForm({ initial, onSave, onCancel }: Props) {
   const [shopName, setShopName] = useState(initial?.shopName ?? '');
   const [outcome, setOutcome] = useState<Outcome | undefined>(initial?.outcome);
   const [note, setNote] = useState(initial?.note ?? '');
+  const [photo, setPhoto] = useState(initial?.photo ?? '');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -32,7 +34,7 @@ export function VisitForm({ initial, onSave, onCancel }: Props) {
     }
     setSaving(true);
     try {
-      await onSave({ shopName: shopName.trim(), outcome, note: note.trim() });
+      await onSave({ shopName: shopName.trim(), outcome, note: note.trim(), photo });
     } catch {
       // Keep the form open so nothing the agent typed is lost.
       setMessage('Could not save on this phone. Please try again.');
@@ -76,6 +78,9 @@ export function VisitForm({ initial, onSave, onCancel }: Props) {
           ))}
         </View>
 
+        <Text style={styles.label}>Shop front photo (optional)</Text>
+        <PhotoField photo={photo} onChange={setPhoto} onError={setMessage} />
+
         <Text style={styles.label}>Note (optional)</Text>
         <TextInput
           accessibilityLabel="Note"
@@ -92,7 +97,6 @@ export function VisitForm({ initial, onSave, onCancel }: Props) {
           selectionColor={colors.black}
           style={[styles.input, styles.note]}
         />
-
       </ScrollView>
 
       <View style={styles.footer}>

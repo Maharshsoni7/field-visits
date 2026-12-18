@@ -176,6 +176,7 @@ sequenceDiagram
   Agent->>Form: Tap Save
   Form->>Form: Check shop name and outcome
   Form->>App: onSave(shopName, outcome, note)
+  App->>App: keepPhoto, copy the photo if there is one
   App->>DB: addVisit, status waiting
   DB-->>App: Saved on the phone
   App->>App: Close the form
@@ -196,12 +197,13 @@ The same steps with the function called each time:
 | --- | --- | --- |
 | 1 | `save()` in `VisitForm.tsx` | Shows a message and stops if the shop name or outcome is missing. Trims extra spaces. Disables the button so a double tap cannot save twice |
 | 2 | `saveVisit()` in `App.tsx` | New visit: adds an `id`, the time and `status: 'waiting'`. Edit: keeps the same `id` and time |
-| 3 | `addVisit()` or `updateVisit()` in `db.ts` | Writes to SQLite. **From here the visit is safe** |
-| 4 | `setFormOpen(false)` | Closes the form, only after the write worked |
-| 5 | `refresh()` in `App.tsx` | Reads the list and the unsynced count again |
-| 6 | `syncNow()` in `sync.ts` | Starts sending. The agent does not wait for it |
+| 3 | `keepPhoto()` in `photos.ts` | Copies a new photo to permanent storage |
+| 4 | `addVisit()` or `updateVisit()` in `db.ts` | Writes to SQLite. **From here the visit is safe** |
+| 5 | `setFormOpen(false)` | Closes the form, only after the write worked |
+| 6 | `refresh()` in `App.tsx` | Reads the list and the unsynced count again |
+| 7 | `syncNow()` in `sync.ts` | Starts sending. The agent does not wait for it |
 
-If step 3 fails, the form stays open with the text still in it and shows "Could not save on this phone. Please try again."
+If step 3 or 4 fails, the form stays open with the text still in it and shows "Could not save on this phone. Please try again."
 
 ## 3. How data is stored
 
@@ -216,14 +218,17 @@ erDiagram
     TEXT note "empty when there is none"
     INTEGER createdAt "time in milliseconds"
     TEXT status "waiting or synced"
+    TEXT photo "file name, empty when there is none"
   }
 ```
 
 An example row:
 
-| id | shopName | outcome | note | createdAt | status |
-| --- | --- | --- | --- | --- | --- |
-| `3f2b...` | Corner Store | Order placed | Ask for Sam | 1797000000000 | waiting |
+| id | shopName | outcome | note | createdAt | status | photo |
+| --- | --- | --- | --- | --- | --- | --- |
+| `3f2b...` | Corner Store | Order placed | Ask for Sam | 1797000000000 | waiting | `9c1d...jpg` |
+
+The photo itself is a file in the app's documents folder. Before saving, `keepPhoto()` in `src/photos.ts` copies it there from the temporary folder. The table stores only the file name.
 
 The SQL used, all in `src/db.ts`:
 

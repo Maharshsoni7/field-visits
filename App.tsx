@@ -8,6 +8,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './src/Button';
 import { addVisit, countUnsyncedVisits, getTodaysVisits, getUnsyncedVisits, markSynced, updateVisit } from './src/db';
 import { isOnline, sendVisit } from './src/fakeServer';
+import { keepPhoto } from './src/photos';
 import { SearchBar } from './src/SearchBar';
 import { createSync } from './src/sync';
 import { colors } from './src/theme';
@@ -69,8 +70,9 @@ export default function App() {
     setFormOpen(true);
   }
 
-  async function saveVisit(input: VisitInput) {
+  async function saveVisit(formInput: VisitInput) {
     // Save on the phone first. Sending happens afterwards and may fail safely.
+    const input = { ...formInput, photo: await keepPhoto(formInput.photo) };
     if (editing) {
       await updateVisit(editing.id, input);
     } else {

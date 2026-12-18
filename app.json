@@ -23,7 +23,15 @@
     "plugins": [
       "expo-sqlite",
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take a photo of the shop front for a visit.",
+          "photosPermission": "Choose a photo of the shop front for a visit.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { photoUri } from './photos';
 import { colors } from './theme';
 import { UnsyncedIcon } from './UnsyncedIcon';
 import type { Visit } from './visits';
@@ -38,6 +39,7 @@ function VisitRow({ visit, onPress }: { visit: Visit; onPress: () => void }) {
         <Text style={styles.shop}>{visit.shopName}</Text>
         {!synced && <UnsyncedIcon />}
       </View>
+      {visit.photo !== '' && <Image source={{ uri: photoUri(visit.photo) }} style={styles.photo} />}
       {visit.note !== '' && <Text style={styles.text}>{visit.note}</Text>}
       <View style={styles.line}>
         <Text style={styles.text}>
@@ -56,5 +58,6 @@ const styles = StyleSheet.create({
   row: { borderWidth: 1, borderColor: colors.black, borderRadius: 12, padding: 16, gap: 8 },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 24 },
   shop: { flex: 1, color: colors.black, fontSize: 18, fontWeight: '700' },
+  photo: { width: '100%', height: 140, borderRadius: 8 },
   text: { flexShrink: 1, color: colors.black, fontSize: 15 },
 });

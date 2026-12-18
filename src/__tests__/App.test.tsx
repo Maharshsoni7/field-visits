@@ -12,12 +12,36 @@ jest.mock('expo-sqlite', () => ({
     return {
       execSync: (sql: string) => db.exec(sql),
       runAsync: async (sql: string, ...params: unknown[]) => db.prepare(sql).run(...params),
+      getAllSync: (sql: string) => db.prepare(sql).all(),
       getAllAsync: async (sql: string, ...params: unknown[]) => db.prepare(sql).all(...params),
     };
   },
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => require('node:crypto').randomUUID() }));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+
+// The photo library returns a temporary file. Copies are recorded instead of written.
+const mockCopied: string[] = [];
+jest.mock('expo-device', () => ({ isDevice: false }));
+const mockLaunchCamera = jest.fn();
+jest.mock('expo-image-picker', () => ({
+  launchCameraAsync: () => mockLaunchCamera(),
+  launchImageLibraryAsync: async () => ({ canceled: false, assets: [{ uri: 'file:///tmp/shop.jpg' }] }),
+  requestCameraPermissionsAsync: async () => ({ granted: true }),
+}));
+jest.mock('expo-file-system', () => ({
+  Paths: { document: 'file:///documents' },
+  File: class {
+    uri: string;
+    extension = '.jpg';
+    constructor(...parts: string[]) {
+      this.uri = parts.join('/');
+    }
+    async copy(to: { uri: string }) {
+      mockCopied.push(to.uri);
+    }
+  },
+}));
 
 let mockOnline = true;
 const mockListeners = new Set<(state: { isInternetReachable: boolean }) => void>();
@@ -94,7 +118,7 @@ test('editing a synced visit sends the change without creating a second visit', 
 }, 20_000);
 
 test('a visit edited while it is being sent stays unsynced', async () => {
-  const input = { shopName: 'Before', outcome: 'No order', note: '' } as const;
+  const input = { shopName: 'Before', outcome: 'No order', note: '', photo: '' } as const;
   const sent = { ...input, id: 'edited-mid-send', createdAt: Date.now(), status: 'waiting' } as const;
   await addVisit(sent);
   await updateVisit(sent.id, { ...input, shopName: 'After' });
@@ -105,7 +129,7 @@ test('a visit edited while it is being sent stays unsynced', async () => {
 });
 
 test('search filters by shop name, and clearing it shows everything again', async () => {
-  const visit = { outcome: 'No order', note: '', createdAt: Date.now(), status: 'synced' } as const;
+  const visit = { outcome: 'No order', note: '', photo: '', createdAt: Date.now(), status: 'synced' } as const;
   await addVisit({ ...visit, id: 'search-1', shopName: 'Green Bakery' });
   await addVisit({ ...visit, id: 'search-2', shopName: 'City Books' });
   await render(<App />);
@@ -121,4 +145,23 @@ test('search filters by shop name, and clearing it shows everything again', asyn
 
   await fireEvent.press(screen.getByLabelText('Clear search'));
   expect(screen.getByText('City Books')).toBeTruthy();
+});
+
+test('a photo is copied to permanent storage, and only its file name is saved', async () => {
+  await render(<App />);
+  await fireEvent.press(screen.getByText('Log a visit'));
+  await fireEvent.press(screen.getByText('Camera')); // opening it on the iOS simulator would crash the app
+  expect(await screen.findByText(/Camera not available/)).toBeTruthy();
+  expect(mockLaunchCamera).not.toHaveBeenCalled();
+
+  await fireEvent.press(screen.getByText('Library'));
+  expect(await screen.findByLabelText('Shop front photo')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Shop name'), 'Photo Shop');
+  await fireEvent.press(screen.getByText('Order placed'));
+  await fireEvent.press(screen.getByText('Save'));
+  await waitFor(() => expect(screen.getByText('Photo Shop')).toBeTruthy(), wait);
+
+  const saved = (await getTodaysVisits()).find((visit) => visit.shopName === 'Photo Shop');
+  expect(saved?.photo).toMatch(/^[\w-]+\.jpg$/);
+  expect(mockCopied).toEqual([`file:///documents/${saved?.photo}`]);
 });

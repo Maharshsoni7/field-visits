@@ -2,7 +2,7 @@ import { BATCH_SIZE, createSync, retryDelay, SEND_TIMEOUT_MS } from '../sync';
 import { dayRange, type Visit } from '../visits';
 
 function makeVisit(id: string): Visit {
-  return { id, shopName: `Shop ${id}`, outcome: 'No order', note: '', createdAt: 0, status: 'waiting' };
+  return { id, shopName: `Shop ${id}`, outcome: 'No order', note: '', photo: '', createdAt: 0, status: 'waiting' };
 }
 
 function setup(send: (visit: Visit) => Promise<void>, ids = ['a'], isOnline = async () => true) {

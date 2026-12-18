@@ -4,7 +4,12 @@ export type Outcome = (typeof OUTCOMES)[number];
 // waiting: saved on the phone, server does not have it yet. synced: server has it.
 export type SyncStatus = 'waiting' | 'synced';
 
-export type VisitInput = { shopName: string; outcome: Outcome; note: string };
+export type VisitInput = {
+  shopName: string;
+  outcome: Outcome;
+  note: string;
+  photo: string; // file name, or empty when there is no photo
+};
 
 export type Visit = VisitInput & {
   id: string; // made on the phone, so the server can spot a visit it already has

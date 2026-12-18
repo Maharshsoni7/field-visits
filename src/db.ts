@@ -11,29 +11,38 @@ db.execSync(`
     outcome TEXT NOT NULL,
     note TEXT NOT NULL,
     createdAt INTEGER NOT NULL,
-    status TEXT NOT NULL
+    status TEXT NOT NULL,
+    photo TEXT NOT NULL DEFAULT ''
   );
 `);
 
+// Photos were added later, so a database made by an older version gets the new column here.
+const columns = db.getAllSync<{ name: string }>('PRAGMA table_info(visits)');
+if (!columns.some((column) => column.name === 'photo')) {
+  db.execSync("ALTER TABLE visits ADD COLUMN photo TEXT NOT NULL DEFAULT ''");
+}
+
 export async function addVisit(visit: Visit): Promise<void> {
   await db.runAsync(
-    'INSERT INTO visits (id, shopName, outcome, note, createdAt, status) VALUES (?, ?, ?, ?, ?, ?)',
+    'INSERT INTO visits (id, shopName, outcome, note, createdAt, status, photo) VALUES (?, ?, ?, ?, ?, ?, ?)',
     visit.id,
     visit.shopName,
     visit.outcome,
     visit.note,
     visit.createdAt,
     visit.status,
+    visit.photo,
   );
 }
 
 /** An edited visit goes back to waiting, so the change is sent too. */
 export async function updateVisit(id: string, input: VisitInput): Promise<void> {
   await db.runAsync(
-    "UPDATE visits SET shopName = ?, outcome = ?, note = ?, status = 'waiting' WHERE id = ?",
+    "UPDATE visits SET shopName = ?, outcome = ?, note = ?, photo = ?, status = 'waiting' WHERE id = ?",
     input.shopName,
     input.outcome,
     input.note,
+    input.photo,
     id,
   );
 }
@@ -65,10 +74,11 @@ export async function countUnsyncedVisits(): Promise<number> {
  */
 export async function markSynced(sent: Visit): Promise<void> {
   await db.runAsync(
-    "UPDATE visits SET status = 'synced' WHERE id = ? AND shopName = ? AND outcome = ? AND note = ?",
+    "UPDATE visits SET status = 'synced' WHERE id = ? AND shopName = ? AND outcome = ? AND note = ? AND photo = ?",
     sent.id,
     sent.shopName,
     sent.outcome,
     sent.note,
+    sent.photo,
   );
 }
