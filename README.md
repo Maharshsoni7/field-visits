@@ -4,6 +4,17 @@ A small app for a field agent who visits shops all day, often with no signal. Lo
 
 Built with React Native (Expo), TypeScript and SQLite.
 
+## Demo
+
+[<img src="docs/demo.png" alt="The app offline, with one visit not synced yet" width="240">](docs/demo.mp4)
+
+Tap the picture to watch the [2 minute recording](docs/demo.mp4). The Mac's Wi-Fi was really turned off and on, outside the picture:
+
+- **0:06** Log a visit with a photo while online
+- **1:18** Save a visit while offline. The crossed-out cloud icon appears
+- **1:33** Wi-Fi is back. The visit syncs by itself and the icon disappears
+- **1:38** Search by shop name, then open a visit to edit
+
 ## Run it
 
 You need Node 22.13 or newer, and an iOS simulator (Xcode) or Android emulator.
