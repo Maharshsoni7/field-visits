@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from './Button';
 import { colors } from './theme';
@@ -18,6 +18,13 @@ export function VisitForm({ initial, onSave, onCancel }: Props) {
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
+  // The keyboard would hide the note, the last field, so scroll it into view.
+  const scroll = useRef<ScrollViewInstance>(null);
+  const noteFocused = useRef(false);
+  function showNote() {
+    if (noteFocused.current) scroll.current?.scrollToEnd();
+  }
+
   async function save() {
     if (!shopName.trim() || !outcome) {
       setMessage('Add a shop name and pick an outcome.');
@@ -35,7 +42,14 @@ export function VisitForm({ initial, onSave, onCancel }: Props) {
 
   return (
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={scroll}
+        showsVerticalScrollIndicator={false}
+        style={styles.fill}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        onLayout={showNote} // runs when the keyboard opens and shrinks this area
+      >
         <Text style={styles.title}>{initial ? 'Edit visit' : 'Log a visit'}</Text>
 
         <Text style={styles.label}>Shop name</Text>
@@ -43,6 +57,7 @@ export function VisitForm({ initial, onSave, onCancel }: Props) {
           accessibilityLabel="Shop name"
           value={shopName}
           onChangeText={setShopName}
+          returnKeyType="done"
           selectionColor={colors.black}
           style={styles.input}
         />
@@ -66,6 +81,13 @@ export function VisitForm({ initial, onSave, onCancel }: Props) {
           accessibilityLabel="Note"
           value={note}
           onChangeText={setNote}
+          onFocus={() => {
+            noteFocused.current = true;
+            showNote();
+          }}
+          onBlur={() => {
+            noteFocused.current = false;
+          }}
           multiline
           selectionColor={colors.black}
           style={[styles.input, styles.note]}
@@ -107,7 +129,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 12,
   },
-  note: { minHeight: 96, textAlignVertical: 'top' },
+  // Fixed height: a long note scrolls inside the box, so the line being typed stays visible.
+  note: { height: 130, textAlignVertical: 'top' },
   outcomes: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   outcome: { flexBasis: '40%', flexGrow: 1 }, // two equal columns
   footer: { paddingHorizontal: 20, paddingVertical: 12, gap: 12 },

@@ -6,8 +6,8 @@ import { AppState, Modal, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from './src/Button';
-import { addVisit, getTodaysVisits, getUnsyncedVisits, markSynced, updateVisit } from './src/db';
-import { sendVisit } from './src/fakeServer';
+import { addVisit, countUnsyncedVisits, getTodaysVisits, getUnsyncedVisits, markSynced, updateVisit } from './src/db';
+import { isOnline, sendVisit } from './src/fakeServer';
 import { createSync } from './src/sync';
 import { colors } from './src/theme';
 import { UnsyncedIcon } from './src/UnsyncedIcon';
@@ -25,9 +25,9 @@ export default function App() {
   // The database is the source of truth. The screen only shows what is saved there.
   const refresh = useCallback(async () => {
     try {
-      const [today, unsynced] = await Promise.all([getTodaysVisits(), getUnsyncedVisits()]);
+      const [today, unsynced] = await Promise.all([getTodaysVisits(), countUnsyncedVisits()]);
       setVisits(today);
-      setUnsyncedCount(unsynced.length);
+      setUnsyncedCount(unsynced);
     } catch (error) {
       console.warn('Could not read saved visits', error);
     }
@@ -35,6 +35,7 @@ export default function App() {
 
   useEffect(() => {
     const sync = createSync({
+      isOnline,
       getUnsynced: getUnsyncedVisits,
       markSynced,
       send: sendVisit,

@@ -52,6 +52,13 @@ export function getUnsyncedVisits(): Promise<Visit[]> {
   return db.getAllAsync<Visit>("SELECT * FROM visits WHERE status != 'synced' ORDER BY createdAt");
 }
 
+export async function countUnsyncedVisits(): Promise<number> {
+  const [row] = await db.getAllAsync<{ total: number }>(
+    "SELECT COUNT(*) AS total FROM visits WHERE status != 'synced'",
+  );
+  return row.total;
+}
+
 /**
  * Takes the visit as it was sent. If it was edited while sending, nothing matches here,
  * so it stays waiting and the new version is sent next.

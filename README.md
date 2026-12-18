@@ -42,6 +42,7 @@ Choices worth knowing:
 
 - **Retry:** after a failed run it waits 2s, 4s, 8s and so on, up to one minute. It also tries when the app opens, when a visit is saved, when the internet returns, and when **Retry now** is tapped.
 - **No duplicates:** each visit gets its id on the phone and the server saves by that id. If a reply is lost and the visit is sent again, it is still one visit.
+- **Long lists:** visits are sent 10 at a time, the internet is checked before each group, and the list only draws the rows near the screen.
 - **Edits:** an edited visit goes back to not synced. If it is edited while being sent, the late reply does not mark the new version as synced.
 - **Hanging requests:** a send with no answer after 10 seconds counts as failed, so it cannot block later visits.
 - **Older visits:** the list shows today only, but unsent visits from earlier days still sync and are included in the count at the top.

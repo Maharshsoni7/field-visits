@@ -6,11 +6,15 @@ import type { Visit } from './visits';
 // Like a real request, sending fails when the phone has no internet.
 const received = new Map<string, Visit>();
 
+export async function isOnline(): Promise<boolean> {
+  const { isInternetReachable } = await getNetworkStateAsync();
+  return isInternetReachable === true;
+}
+
 /** Saving by id means sending the same visit twice does not create a duplicate. */
 export async function sendVisit(visit: Visit): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 600));
-  const { isInternetReachable } = await getNetworkStateAsync();
-  if (!isInternetReachable) throw new Error('No internet');
+  if (!(await isOnline())) throw new Error('No internet');
   received.set(visit.id, visit);
 }
 

@@ -2,9 +2,11 @@ import type { Visit } from './visits';
 
 const FIRST_RETRY_MS = 2_000;
 const MAX_RETRY_MS = 60_000;
+export const BATCH_SIZE = 10;
 export const SEND_TIMEOUT_MS = 10_000;
 
 type Deps = {
+  isOnline: () => Promise<boolean>;
   getUnsynced: () => Promise<Visit[]>;
   markSynced: (sent: Visit) => Promise<void>;
   send: (visit: Visit) => Promise<void>;
@@ -16,27 +18,35 @@ export function retryDelay(failedRuns: number): number {
   return Math.min(FIRST_RETRY_MS * 2 ** failedRuns, MAX_RETRY_MS);
 }
 
-export function createSync({ getUnsynced, markSynced, send, onChange }: Deps) {
+export function createSync({ isOnline, getUnsynced, markSynced, send, onChange }: Deps) {
   let running = false;
   let runAgain = false;
   let stopped = false;
   let failedRuns = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  /** Tries every unsynced visit once. One failure does not block the others. */
+  /** Tries every unsynced visit once, a few at a time. One failure does not block the others. */
   async function sendAll(): Promise<boolean> {
+    const visits = await getUnsynced();
     let allSent = true;
-    for (const visit of await getUnsynced()) {
-      try {
-        await withTimeout(send(visit));
-      } catch {
-        allSent = false; // stays unsynced, so the next run picks it up
-        continue;
-      }
-      await markSynced(visit);
+    for (let i = 0; i < visits.length; i += BATCH_SIZE) {
+      // Stop early when offline, so a long backlog is not tried one by one for nothing.
+      if (stopped || !(await isOnline())) return false;
+      const results = await Promise.all(visits.slice(i, i + BATCH_SIZE).map(sendOne));
+      if (results.includes(false)) allSent = false;
       onChange();
     }
     return allSent;
+  }
+
+  async function sendOne(visit: Visit): Promise<boolean> {
+    try {
+      await withTimeout(send(visit));
+    } catch {
+      return false; // stays unsynced, so the next run picks it up
+    }
+    await markSynced(visit);
+    return true;
   }
 
   async function syncNow(): Promise<void> {

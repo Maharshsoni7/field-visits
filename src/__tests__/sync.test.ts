@@ -1,13 +1,14 @@
-import { createSync, retryDelay, SEND_TIMEOUT_MS } from '../sync';
+import { BATCH_SIZE, createSync, retryDelay, SEND_TIMEOUT_MS } from '../sync';
 import { dayRange, type Visit } from '../visits';
 
 function makeVisit(id: string): Visit {
   return { id, shopName: `Shop ${id}`, outcome: 'No order', note: '', createdAt: 0, status: 'waiting' };
 }
 
-function setup(send: (visit: Visit) => Promise<void>, ids = ['a']) {
+function setup(send: (visit: Visit) => Promise<void>, ids = ['a'], isOnline = async () => true) {
   const visits = ids.map(makeVisit);
   const sync = createSync({
+    isOnline,
     getUnsynced: async () => visits.filter((visit) => visit.status !== 'synced'),
     markSynced: async (sent) => {
       visits.find((visit) => visit.id === sent.id)!.status = 'synced';
@@ -74,6 +75,32 @@ test('a visit logged during a sync is sent too, and nothing is sent twice', asyn
 
   expect(statuses()).toEqual(['synced', 'synced']);
   expect(send.mock.calls.map(([visit]) => visit.id)).toEqual(['a', 'b']);
+});
+
+test('a backlog of 1000 visits all syncs, only a few at a time', async () => {
+  let sending = 0;
+  let mostAtOnce = 0;
+  const ids = Array.from({ length: 1000 }, (_, i) => String(i));
+  const { sync, statuses } = setup(async () => {
+    sending += 1;
+    mostAtOnce = Math.max(mostAtOnce, sending);
+    await Promise.resolve();
+    sending -= 1;
+  }, ids);
+
+  await sync.syncNow();
+  expect(statuses().every((status) => status === 'synced')).toBe(true);
+  expect(mostAtOnce).toBe(BATCH_SIZE);
+});
+
+test('nothing is sent while offline', async () => {
+  const send = jest.fn();
+  const { sync, statuses } = setup(send, ['a', 'b'], async () => false);
+
+  await sync.syncNow();
+  expect(send).not.toHaveBeenCalled();
+  expect(statuses()).toEqual(['waiting', 'waiting']);
+  sync.stop();
 });
 
 test('retry gaps grow and stop at one minute', () => {
