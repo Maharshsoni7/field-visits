@@ -40,6 +40,8 @@ Every visit is saved to SQLite on the phone first. Sending it is a separate step
 | `src/sync.ts` | Sends unsynced visits and retries |
 | `src/fakeServer.ts` | Stands in for a real API, and fails when there is no internet |
 
+For a full walkthrough with diagrams, see [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
+
 Choices worth knowing:
 
 - **Retry:** after a failed run it waits 2s, 4s, 8s and so on, up to one minute. It also tries when the app opens, when a visit is saved, when the internet returns, and when **Retry now** is tapped.
