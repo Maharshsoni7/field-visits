@@ -5,16 +5,18 @@ import { colors } from './theme';
 import { UnsyncedIcon } from './UnsyncedIcon';
 import type { Visit } from './visits';
 
-type Props = { visits: Visit[]; onEdit: (visit: Visit) => void };
+type Props = { visits: Visit[]; emptyText: string; onEdit: (visit: Visit) => void };
 
 // FlatList only draws the rows near the screen, so a very long list stays fast.
-export function VisitList({ visits, onEdit }: Props) {
+export function VisitList({ visits, emptyText, onEdit }: Props) {
   return (
     <FlatList
       data={visits}
       keyExtractor={(visit) => visit.id}
       renderItem={({ item }) => <VisitRow visit={item} onPress={() => onEdit(item)} />}
-      ListEmptyComponent={<Text style={styles.empty}>No visits yet today.</Text>}
+      ListEmptyComponent={<Text style={styles.empty}>{emptyText}</Text>}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
       style={styles.scroll}
       contentContainerStyle={styles.list}

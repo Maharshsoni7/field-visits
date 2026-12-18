@@ -103,3 +103,22 @@ test('a visit edited while it is being sent stays unsynced', async () => {
   const saved = (await getTodaysVisits()).find((visit) => visit.id === sent.id);
   expect(saved).toMatchObject({ shopName: 'After', status: 'waiting' });
 });
+
+test('search filters by shop name, and clearing it shows everything again', async () => {
+  const visit = { outcome: 'No order', note: '', createdAt: Date.now(), status: 'synced' } as const;
+  await addVisit({ ...visit, id: 'search-1', shopName: 'Green Bakery' });
+  await addVisit({ ...visit, id: 'search-2', shopName: 'City Books' });
+  await render(<App />);
+  await waitFor(() => expect(screen.getByText('City Books')).toBeTruthy(), wait);
+
+  const search = screen.getByLabelText('Search by shop name');
+  await fireEvent.changeText(search, ' bakery ');
+  expect(screen.getByText('Green Bakery')).toBeTruthy();
+  expect(screen.queryByText('City Books')).toBeNull();
+
+  await fireEvent.changeText(search, 'zzz');
+  expect(screen.getByText('No shops match your search.')).toBeTruthy();
+
+  await fireEvent.press(screen.getByLabelText('Clear search'));
+  expect(screen.getByText('City Books')).toBeTruthy();
+});

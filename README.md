@@ -26,6 +26,8 @@ The app uses the device's real internet connection. The iOS simulator shares you
 
 A visit with no icon is synced. Tap a visit to edit it. The change is saved on the phone and synced the same way.
 
+Use the search field to filter today's visits by shop name.
+
 ## How it works
 
 Every visit is saved to SQLite on the phone first. Sending it is a separate step that is allowed to fail.
@@ -33,7 +35,7 @@ Every visit is saved to SQLite on the phone first. Sending it is a separate step
 | File | Job |
 | --- | --- |
 | `App.tsx` | Today's screen, and connects the pieces |
-| `src/VisitForm.tsx`, `src/VisitList.tsx` | The form and the list |
+| `src/VisitForm.tsx`, `src/VisitList.tsx`, `src/SearchBar.tsx` | The form, the list and search |
 | `src/db.ts` | Saves and reads visits |
 | `src/sync.ts` | Sends unsynced visits and retries |
 | `src/fakeServer.ts` | Stands in for a real API, and fails when there is no internet |

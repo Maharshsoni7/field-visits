@@ -8,6 +8,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from './src/Button';
 import { addVisit, countUnsyncedVisits, getTodaysVisits, getUnsyncedVisits, markSynced, updateVisit } from './src/db';
 import { isOnline, sendVisit } from './src/fakeServer';
+import { SearchBar } from './src/SearchBar';
 import { createSync } from './src/sync';
 import { colors } from './src/theme';
 import { UnsyncedIcon } from './src/UnsyncedIcon';
@@ -18,6 +19,7 @@ import type { Visit, VisitInput } from './src/visits';
 export default function App() {
   const [visits, setVisits] = useState<Visit[]>([]);
   const [unsyncedCount, setUnsyncedCount] = useState(0);
+  const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Visit>(); // undefined means a new visit
   const [syncNow, setSyncNow] = useState<() => Promise<void>>();
@@ -73,11 +75,15 @@ export default function App() {
       await updateVisit(editing.id, input);
     } else {
       await addVisit({ ...input, id: randomUUID(), createdAt: Date.now(), status: 'waiting' });
+      setSearch(''); // otherwise an active search could hide the new visit
     }
     setFormOpen(false);
     refresh();
     syncNow?.();
   }
+
+  const query = search.trim().toLowerCase();
+  const matches = visits.filter((visit) => visit.shopName.toLowerCase().includes(query));
 
   return (
     <SafeAreaProvider>
@@ -91,7 +97,12 @@ export default function App() {
             <Button label="Retry now" onPress={() => syncNow?.()} />
           </View>
         )}
-        <VisitList visits={visits} onEdit={openForm} />
+        <SearchBar value={search} onChange={setSearch} />
+        <VisitList
+          visits={matches}
+          emptyText={query ? 'No shops match your search.' : 'No visits yet today.'}
+          onEdit={openForm}
+        />
         <Button label="Log a visit" filled onPress={() => openForm()} />
       </SafeAreaView>
 
