@@ -9,8 +9,8 @@ function setup(send: (visit: Visit) => Promise<void>, ids = ['a']) {
   const visits = ids.map(makeVisit);
   const sync = createSync({
     getUnsynced: async () => visits.filter((visit) => visit.status !== 'synced'),
-    setStatus: async (id, status) => {
-      visits.find((visit) => visit.id === id)!.status = status;
+    markSynced: async (id) => {
+      visits.find((visit) => visit.id === id)!.status = 'synced';
     },
     send,
     onChange: () => {},
@@ -27,7 +27,7 @@ test('a failed visit is kept and retried until it syncs', async () => {
   const { sync, statuses } = setup(send);
 
   await sync.syncNow();
-  expect(statuses()).toEqual(['failed']);
+  expect(statuses()).toEqual(['waiting']);
 
   await jest.advanceTimersByTimeAsync(retryDelay(0));
   expect(statuses()).toEqual(['synced']);
@@ -43,17 +43,17 @@ test('one failing visit does not block the others', async () => {
   );
 
   await sync.syncNow();
-  expect(statuses()).toEqual(['failed', 'synced']);
+  expect(statuses()).toEqual(['waiting', 'synced']);
   sync.stop();
 });
 
-test('a request that never answers times out and is marked failed', async () => {
+test('a request that never answers times out and stays unsynced', async () => {
   const { sync, statuses } = setup(() => new Promise(() => {}));
 
   const run = sync.syncNow();
   await jest.advanceTimersByTimeAsync(SEND_TIMEOUT_MS);
   await run;
-  expect(statuses()).toEqual(['failed']);
+  expect(statuses()).toEqual(['waiting']);
   sync.stop();
 });
 

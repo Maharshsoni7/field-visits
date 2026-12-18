@@ -1,4 +1,4 @@
-import type { SyncStatus, Visit } from './visits';
+import type { Visit } from './visits';
 
 const FIRST_RETRY_MS = 2_000;
 const MAX_RETRY_MS = 60_000;
@@ -6,7 +6,7 @@ export const SEND_TIMEOUT_MS = 10_000;
 
 type Deps = {
   getUnsynced: () => Promise<Visit[]>;
-  setStatus: (id: string, status: SyncStatus) => Promise<void>;
+  markSynced: (id: string) => Promise<void>;
   send: (visit: Visit) => Promise<void>;
   onChange: () => void;
 };
@@ -16,7 +16,7 @@ export function retryDelay(failedRuns: number): number {
   return Math.min(FIRST_RETRY_MS * 2 ** failedRuns, MAX_RETRY_MS);
 }
 
-export function createSync({ getUnsynced, setStatus, send, onChange }: Deps) {
+export function createSync({ getUnsynced, markSynced, send, onChange }: Deps) {
   let running = false;
   let runAgain = false;
   let stopped = false;
@@ -27,14 +27,13 @@ export function createSync({ getUnsynced, setStatus, send, onChange }: Deps) {
   async function sendAll(): Promise<boolean> {
     let allSent = true;
     for (const visit of await getUnsynced()) {
-      let status: SyncStatus = 'synced';
       try {
         await withTimeout(send(visit));
       } catch {
-        status = 'failed';
-        allSent = false;
+        allSent = false; // stays unsynced, so the next run picks it up
+        continue;
       }
-      await setStatus(visit.id, status);
+      await markSynced(visit.id);
       onChange();
     }
     return allSent;

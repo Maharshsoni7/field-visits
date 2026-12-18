@@ -1,6 +1,6 @@
 import { openDatabaseSync } from 'expo-sqlite';
 
-import { dayRange, type SyncStatus, type Visit } from './visits';
+import { dayRange, type Visit } from './visits';
 
 const db = openDatabaseSync('visits.db');
 
@@ -41,6 +41,6 @@ export function getUnsyncedVisits(): Promise<Visit[]> {
   return db.getAllAsync<Visit>("SELECT * FROM visits WHERE status != 'synced' ORDER BY createdAt");
 }
 
-export async function setStatus(id: string, status: SyncStatus): Promise<void> {
-  await db.runAsync('UPDATE visits SET status = ? WHERE id = ?', status, id);
+export async function markSynced(id: string): Promise<void> {
+  await db.runAsync("UPDATE visits SET status = 'synced' WHERE id = ?", id);
 }

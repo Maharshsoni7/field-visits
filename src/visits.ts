@@ -1,8 +1,8 @@
 export const OUTCOMES = ['Order placed', 'No order', 'Follow up', 'Shop closed'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
-// waiting: saved, not sent yet. failed: last try failed, will be retried. synced: server has it.
-export type SyncStatus = 'waiting' | 'failed' | 'synced';
+// waiting: saved on the phone, server does not have it yet. synced: server has it.
+export type SyncStatus = 'waiting' | 'synced';
 
 export type Visit = {
   id: string; // made on the phone, so the server can spot a visit it already has

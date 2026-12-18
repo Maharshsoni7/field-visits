@@ -18,12 +18,13 @@ Run the tests with `npm test`.
 
 ## Try the offline flow
 
-1. Tap **Signal: on** to turn the pretend signal off.
-2. Log a visit. It appears at once and changes to **Failed, will retry**.
-3. Close the app fully and reopen it. The visit is still there. The switch goes back to on when the app restarts, so the visit now syncs.
-4. Or, without restarting, tap **Signal: off** to bring the signal back and watch it change to **Synced**.
+The app uses the device's real internet connection. The iOS simulator shares your Mac's, so turn off the Mac's Wi-Fi (and any cable). On an Android emulator, use airplane mode.
 
-The app uses this switch, not the phone's real connection, so airplane mode has no effect on it.
+1. Go offline and log a visit. It appears at once with a crossed-out cloud icon, which means it is not synced.
+2. Close the app fully and reopen it. The visit is still there.
+3. Go back online. The visit syncs and the icon disappears. If the simulator is slow to notice, tap **Retry now**.
+
+A visit with no icon is synced.
 
 ## How it works
 
@@ -35,11 +36,11 @@ Every visit is saved to SQLite on the phone first. Sending it is a separate step
 | `src/VisitForm.tsx`, `src/VisitList.tsx` | The form and the list |
 | `src/db.ts` | Saves and reads visits |
 | `src/sync.ts` | Sends unsynced visits and retries |
-| `src/fakeServer.ts` | Stands in for a real API |
+| `src/fakeServer.ts` | Stands in for a real API, and fails when there is no internet |
 
 Choices worth knowing:
 
-- **Retry:** after a failed run it waits 2s, 4s, 8s and so on, up to one minute. It also tries when the app opens, when a visit is saved, when the signal returns, and when **Retry now** is tapped.
+- **Retry:** after a failed run it waits 2s, 4s, 8s and so on, up to one minute. It also tries when the app opens, when a visit is saved, when the internet returns, and when **Retry now** is tapped.
 - **No duplicates:** each visit gets its id on the phone and the server saves by that id. If a reply is lost and the visit is sent again, it is still one visit.
 - **Hanging requests:** a send with no answer after 10 seconds counts as failed, so it cannot block later visits.
 - **Older visits:** the list shows today only, but unsent visits from earlier days still sync and are included in the count at the top.
@@ -47,7 +48,7 @@ Choices worth knowing:
 ## Tests
 
 - `src/__tests__/sync.test.ts` covers retry, timeouts, one failure not blocking others, and visits logged during a sync.
-- `src/__tests__/App.test.tsx` uses the real screens and SQL: log with no signal, reopen, bring the signal back, sync. It runs on Node's SQLite, not the phone's.
+- `src/__tests__/App.test.tsx` uses the real screens and SQL: log with no internet, reopen, go back online, sync. It runs on Node's SQLite and a pretend connection, not the phone's.
 
 ## Limits
 
@@ -56,4 +57,4 @@ Choices worth knowing:
 
 ## What I'd do next
 
-First, sync in the background, so visits go out even if the agent never reopens the app. After that: a real API with real connection detection, separate handling for visits the server rejects for good (today they retry forever), and a shop front photo.
+First, sync in the background, so visits go out even if the agent never reopens the app. After that: a real API, separate handling for visits the server rejects for good (today they retry forever), and a shop front photo.
