@@ -26,7 +26,7 @@ The app uses the device's real internet connection. The iOS simulator shares you
 
 A visit with no icon is synced. Tap a visit to edit it. The change is saved on the phone and synced the same way.
 
-A visit can have a photo of the shop front. The iOS simulator has no camera, so use **Library** there. **Camera** works on a real phone.
+A visit can have a photo of the shop front. The iOS simulator has no camera, so use **Library** there. **Camera** needs a real phone.
 
 Use the search field to filter today's visits by shop name.
 
