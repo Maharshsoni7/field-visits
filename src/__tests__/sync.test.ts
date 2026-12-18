@@ -9,8 +9,8 @@ function setup(send: (visit: Visit) => Promise<void>, ids = ['a']) {
   const visits = ids.map(makeVisit);
   const sync = createSync({
     getUnsynced: async () => visits.filter((visit) => visit.status !== 'synced'),
-    markSynced: async (id) => {
-      visits.find((visit) => visit.id === id)!.status = 'synced';
+    markSynced: async (sent) => {
+      visits.find((visit) => visit.id === sent.id)!.status = 'synced';
     },
     send,
     onChange: () => {},

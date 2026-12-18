@@ -1,6 +1,6 @@
 import { openDatabaseSync } from 'expo-sqlite';
 
-import { dayRange, type Visit } from './visits';
+import { dayRange, type Visit, type VisitInput } from './visits';
 
 const db = openDatabaseSync('visits.db');
 
@@ -27,6 +27,17 @@ export async function addVisit(visit: Visit): Promise<void> {
   );
 }
 
+/** An edited visit goes back to waiting, so the change is sent too. */
+export async function updateVisit(id: string, input: VisitInput): Promise<void> {
+  await db.runAsync(
+    "UPDATE visits SET shopName = ?, outcome = ?, note = ?, status = 'waiting' WHERE id = ?",
+    input.shopName,
+    input.outcome,
+    input.note,
+    id,
+  );
+}
+
 export function getTodaysVisits(): Promise<Visit[]> {
   const { start, end } = dayRange(new Date());
   return db.getAllAsync<Visit>(
@@ -41,6 +52,16 @@ export function getUnsyncedVisits(): Promise<Visit[]> {
   return db.getAllAsync<Visit>("SELECT * FROM visits WHERE status != 'synced' ORDER BY createdAt");
 }
 
-export async function markSynced(id: string): Promise<void> {
-  await db.runAsync("UPDATE visits SET status = 'synced' WHERE id = ?", id);
+/**
+ * Takes the visit as it was sent. If it was edited while sending, nothing matches here,
+ * so it stays waiting and the new version is sent next.
+ */
+export async function markSynced(sent: Visit): Promise<void> {
+  await db.runAsync(
+    "UPDATE visits SET status = 'synced' WHERE id = ? AND shopName = ? AND outcome = ? AND note = ?",
+    sent.id,
+    sent.shopName,
+    sent.outcome,
+    sent.note,
+  );
 }

@@ -14,6 +14,6 @@ export async function sendVisit(visit: Visit): Promise<void> {
   received.set(visit.id, visit);
 }
 
-export function receivedCount(): number {
-  return received.size;
+export function receivedVisits(): Visit[] {
+  return [...received.values()];
 }

@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import App from '../../App';
-import { receivedCount, sendVisit } from '../fakeServer';
-import { getTodaysVisits } from '../db';
+import { receivedVisits, sendVisit } from '../fakeServer';
+import { addVisit, getTodaysVisits, markSynced, updateVisit } from '../db';
 
 // Runs the app's real SQL, using the SQLite that ships with Node instead of the phone's.
 jest.mock('expo-sqlite', () => ({
@@ -40,7 +40,7 @@ async function logVisit(shopName: string) {
   await fireEvent.press(screen.getByText('Log a visit'));
   await fireEvent.changeText(screen.getByLabelText('Shop name'), shopName);
   await fireEvent.press(screen.getByText('Order placed'));
-  await fireEvent.press(screen.getByText('Save visit'));
+  await fireEvent.press(screen.getByText('Save'));
   await waitFor(() => expect(screen.getByText(shopName)).toBeTruthy(), wait);
 }
 
@@ -55,22 +55,51 @@ test('a visit logged with no internet survives a restart and syncs when it retur
   await render(<App />);
   await waitFor(() => expect(screen.getByText('Corner Store')).toBeTruthy(), wait);
   expect(screen.getAllByLabelText('Not synced')).toHaveLength(2); // the summary and the visit
-  expect(receivedCount()).toBe(0);
+  expect(receivedVisits()).toHaveLength(0);
 
   await act(async () => setOnline(true));
   await waitFor(() => expect(screen.queryByLabelText('Not synced')).toBeNull(), wait);
   expect(screen.getByText('Corner Store')).toBeTruthy();
-  expect(receivedCount()).toBe(1);
+  expect(receivedVisits()).toHaveLength(1);
 
   // A resend after a lost reply must not create a duplicate on the server.
   const [visit] = await getTodaysVisits();
   await sendVisit(visit);
-  expect(receivedCount()).toBe(1);
+  expect(receivedVisits()).toHaveLength(1);
 }, 20_000);
 
 test('the form asks for a shop name and outcome', async () => {
   await render(<App />);
   await fireEvent.press(screen.getByText('Log a visit'));
-  await fireEvent.press(screen.getByText('Save visit'));
+  await fireEvent.press(screen.getByText('Save'));
   expect(screen.getByText('Add a shop name and pick an outcome.')).toBeTruthy();
+});
+
+test('editing a synced visit sends the change without creating a second visit', async () => {
+  setOnline(true);
+  await render(<App />);
+  await logVisit('Old Name');
+  await waitFor(() => expect(screen.queryByLabelText('Not synced')).toBeNull(), wait);
+  const before = receivedVisits().length;
+
+  await fireEvent.press(screen.getByText('Old Name'));
+  expect(screen.getByText('Edit visit')).toBeTruthy();
+  expect(screen.getByLabelText('Shop name').props.value).toBe('Old Name');
+  await fireEvent.changeText(screen.getByLabelText('Shop name'), 'New Name');
+  await fireEvent.press(screen.getByText('Save'));
+
+  await waitFor(() => expect(receivedVisits().map((visit) => visit.shopName)).toContain('New Name'), wait);
+  expect(receivedVisits()).toHaveLength(before);
+  expect(screen.queryByText('Old Name')).toBeNull();
+}, 20_000);
+
+test('a visit edited while it is being sent stays unsynced', async () => {
+  const input = { shopName: 'Before', outcome: 'No order', note: '' } as const;
+  const sent = { ...input, id: 'edited-mid-send', createdAt: Date.now(), status: 'waiting' } as const;
+  await addVisit(sent);
+  await updateVisit(sent.id, { ...input, shopName: 'After' });
+  await markSynced(sent); // the reply for the old version arrives late
+
+  const saved = (await getTodaysVisits()).find((visit) => visit.id === sent.id);
+  expect(saved).toMatchObject({ shopName: 'After', status: 'waiting' });
 });

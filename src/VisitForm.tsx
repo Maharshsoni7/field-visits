@@ -3,19 +3,18 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput
 
 import { Button } from './Button';
 import { colors } from './theme';
-import { OUTCOMES, type Outcome } from './visits';
-
-export type VisitInput = { shopName: string; outcome: Outcome; note: string };
+import { OUTCOMES, type Outcome, type VisitInput } from './visits';
 
 type Props = {
+  initial?: VisitInput; // set when editing
   onSave: (input: VisitInput) => Promise<void>;
   onCancel: () => void;
 };
 
-export function VisitForm({ onSave, onCancel }: Props) {
-  const [shopName, setShopName] = useState('');
-  const [outcome, setOutcome] = useState<Outcome>();
-  const [note, setNote] = useState('');
+export function VisitForm({ initial, onSave, onCancel }: Props) {
+  const [shopName, setShopName] = useState(initial?.shopName ?? '');
+  const [outcome, setOutcome] = useState<Outcome | undefined>(initial?.outcome);
+  const [note, setNote] = useState(initial?.note ?? '');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -37,7 +36,7 @@ export function VisitForm({ onSave, onCancel }: Props) {
   return (
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Log a visit</Text>
+        <Text style={styles.title}>{initial ? 'Edit visit' : 'Log a visit'}</Text>
 
         <Text style={styles.label}>Shop name</Text>
         <TextInput
@@ -51,13 +50,14 @@ export function VisitForm({ onSave, onCancel }: Props) {
         <Text style={styles.label}>Outcome</Text>
         <View style={styles.outcomes}>
           {OUTCOMES.map((option) => (
-            <Button
-              key={option}
-              label={option}
-              filled={option === outcome}
-              selected={option === outcome}
-              onPress={() => setOutcome(option)}
-            />
+            <View key={option} style={styles.outcome}>
+              <Button
+                label={option}
+                filled={option === outcome}
+                selected={option === outcome}
+                onPress={() => setOutcome(option)}
+              />
+            </View>
           ))}
         </View>
 
@@ -71,34 +71,46 @@ export function VisitForm({ onSave, onCancel }: Props) {
           style={[styles.input, styles.note]}
         />
 
+      </ScrollView>
+
+      <View style={styles.footer}>
         {message !== '' && (
           <Text accessibilityRole="alert" style={styles.message}>
             {message}
           </Text>
         )}
 
-        <Button label={saving ? 'Saving...' : 'Save visit'} filled disabled={saving} onPress={save} />
-        <Button label="Cancel" disabled={saving} onPress={onCancel} />
-      </ScrollView>
+        <View style={styles.actions}>
+          <View style={styles.fill}>
+            <Button label="Cancel" disabled={saving} onPress={onCancel} />
+          </View>
+          <View style={styles.fill}>
+            <Button label="Save" filled disabled={saving} onPress={save} />
+          </View>
+        </View>
+      </View>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { padding: 20, gap: 12 },
+  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 20 },
   title: { color: colors.black, fontSize: 28, fontWeight: '700' },
-  label: { color: colors.black, fontSize: 16, fontWeight: '600', marginTop: 8 },
+  label: { color: colors.black, fontSize: 16, fontWeight: '600', marginTop: 24, marginBottom: 8 },
   input: {
     color: colors.black,
     fontSize: 16,
     minHeight: 48,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.black,
-    borderRadius: 8,
+    borderRadius: 12,
     padding: 12,
   },
   note: { minHeight: 96, textAlignVertical: 'top' },
-  outcomes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  outcomes: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  outcome: { flexBasis: '40%', flexGrow: 1 }, // two equal columns
+  footer: { paddingHorizontal: 20, paddingVertical: 12, gap: 12 },
+  actions: { flexDirection: 'row', gap: 12 },
   message: { color: colors.black, fontSize: 16, fontWeight: '700' },
 });

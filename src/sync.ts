@@ -6,7 +6,7 @@ export const SEND_TIMEOUT_MS = 10_000;
 
 type Deps = {
   getUnsynced: () => Promise<Visit[]>;
-  markSynced: (id: string) => Promise<void>;
+  markSynced: (sent: Visit) => Promise<void>;
   send: (visit: Visit) => Promise<void>;
   onChange: () => void;
 };
@@ -33,7 +33,7 @@ export function createSync({ getUnsynced, markSynced, send, onChange }: Deps) {
         allSent = false; // stays unsynced, so the next run picks it up
         continue;
       }
-      await markSynced(visit.id);
+      await markSynced(visit);
       onChange();
     }
     return allSent;

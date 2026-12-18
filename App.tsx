@@ -6,19 +6,20 @@ import { AppState, Modal, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from './src/Button';
-import { addVisit, getTodaysVisits, getUnsyncedVisits, markSynced } from './src/db';
+import { addVisit, getTodaysVisits, getUnsyncedVisits, markSynced, updateVisit } from './src/db';
 import { sendVisit } from './src/fakeServer';
 import { createSync } from './src/sync';
 import { colors } from './src/theme';
 import { UnsyncedIcon } from './src/UnsyncedIcon';
-import { VisitForm, type VisitInput } from './src/VisitForm';
+import { VisitForm } from './src/VisitForm';
 import { VisitList } from './src/VisitList';
-import type { Visit } from './src/visits';
+import type { Visit, VisitInput } from './src/visits';
 
 export default function App() {
   const [visits, setVisits] = useState<Visit[]>([]);
   const [unsyncedCount, setUnsyncedCount] = useState(0);
   const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Visit>(); // undefined means a new visit
   const [syncNow, setSyncNow] = useState<() => Promise<void>>();
 
   // The database is the source of truth. The screen only shows what is saved there.
@@ -60,9 +61,18 @@ export default function App() {
     };
   }, [refresh]);
 
+  function openForm(visit?: Visit) {
+    setEditing(visit);
+    setFormOpen(true);
+  }
+
   async function saveVisit(input: VisitInput) {
     // Save on the phone first. Sending happens afterwards and may fail safely.
-    await addVisit({ ...input, id: randomUUID(), createdAt: Date.now(), status: 'waiting' });
+    if (editing) {
+      await updateVisit(editing.id, input);
+    } else {
+      await addVisit({ ...input, id: randomUUID(), createdAt: Date.now(), status: 'waiting' });
+    }
     setFormOpen(false);
     refresh();
     syncNow?.();
@@ -80,14 +90,14 @@ export default function App() {
             <Button label="Retry now" onPress={() => syncNow?.()} />
           </View>
         )}
-        <VisitList visits={visits} />
-        <Button label="Log a visit" filled onPress={() => setFormOpen(true)} />
+        <VisitList visits={visits} onEdit={openForm} />
+        <Button label="Log a visit" filled onPress={() => openForm()} />
       </SafeAreaView>
 
       <Modal visible={formOpen} animationType="slide" onRequestClose={() => setFormOpen(false)}>
         <SafeAreaProvider>
           <SafeAreaView style={styles.form}>
-            <VisitForm onSave={saveVisit} onCancel={() => setFormOpen(false)} />
+            <VisitForm initial={editing} onSave={saveVisit} onCancel={() => setFormOpen(false)} />
           </SafeAreaView>
         </SafeAreaProvider>
       </Modal>
